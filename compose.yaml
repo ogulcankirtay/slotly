@@ -1,0 +1,58 @@
+# Development:  ./gradlew bootRun   (Spring Boot starts postgres + mailpit from this file)
+#               npm --prefix web run dev  -> http://localhost:5173
+# Full stack:   docker compose --profile app up --build  -> http://localhost:3000
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=slotly'
+      - 'POSTGRES_USER=slotly'
+      - 'POSTGRES_PASSWORD=slotly'
+    ports:
+      - '${POSTGRES_HOST_PORT:-5434}:5432'
+    volumes:
+      - 'pgdata:/var/lib/postgresql'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U slotly -d slotly']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    # Catches booking confirmations and reminders in development: UI at http://localhost:8026
+    # (host ports are shifted by one so Slotly can run next to other projects using Mailpit's defaults)
+    image: 'axllent/mailpit:latest'
+    ports:
+      - '${MAILPIT_SMTP_HOST_PORT:-1026}:1025'
+      - '${MAILPIT_UI_HOST_PORT:-8026}:8025'
+    labels:
+      org.springframework.boot.ignore: true
+
+  app:
+    profiles: ['app']
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - 'SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/slotly'
+      - 'SPRING_DATASOURCE_USERNAME=slotly'
+      - 'SPRING_DATASOURCE_PASSWORD=slotly'
+      - 'SPRING_MAIL_HOST=mailpit'
+      - 'SPRING_MAIL_PORT=1025'
+      - 'SLOTLY_JWT_SECRET=${SLOTLY_JWT_SECRET:-change-me-change-me-change-me-change-me-0123456789}'
+      - 'SLOTLY_PUBLIC_URL=http://localhost:3000'
+      - 'SLOTLY_API_URL=http://localhost:8080'
+    ports:
+      - '8080:8080'
+
+  web:
+    profiles: ['app']
+    build: ./web
+    depends_on:
+      - app
+    ports:
+      - '3000:80'
+
+volumes:
+  pgdata:
