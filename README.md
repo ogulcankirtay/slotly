@@ -11,6 +11,8 @@
 
 ![Admin calendar](docs/calendar.jpg)
 
+![Insights: upcoming 30 days](docs/insights.jpg)
+
 | Booking page (mobile) | Booking confirmed |
 |---|---|
 | <img src="docs/booking-page.jpg" width="300" alt="Booking page"> | <img src="docs/booking-confirmed.jpg" width="300" alt="Booking confirmed"> |
